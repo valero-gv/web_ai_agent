@@ -82,7 +82,7 @@ type Element struct {
 	Type    string `json:"type"` // input, button, link, etc.
 }
 
-// GetInteractiveTree injects a script to find interactive elements, 
+// GetInteractiveTree injects a script to find interactive elements,
 // assigns them a temporary ID attribute, and returns a text representation.
 func (b *BrowserService) GetInteractiveTree() (string, error) {
 	// JS script to find elements, tag them, and return info
@@ -127,40 +127,48 @@ func (b *BrowserService) GetInteractiveTree() (string, error) {
 		return elements;
 	})()
 	`
-	
+
 	result, err := b.page.Evaluate(script)
 	if err != nil {
 		return "", fmt.Errorf("failed to evaluate script: %w", err)
 	}
-	
+
 	// Parse result
 	// result is []interface{}
 	list, ok := result.([]interface{})
 	if !ok {
 		return "", fmt.Errorf("script returned unexpected type")
 	}
-	
+
 	var sb strings.Builder
 	sb.WriteString(fmt.Sprintf("Page URL: %s\nInteractive Elements:\n", b.page.URL()))
-	
+
 	for _, item := range list {
 		m, ok := item.(map[string]interface{})
 		if !ok {
 			continue
 		}
-		id := int(m["id"].(float64)) // JSON numbers are float64
+		// Handle potential int or float64 for ID depending on Playwright/JS env
+		var id int
+		if v, ok := m["id"].(int); ok {
+			id = v
+		} else if v, ok := m["id"].(float64); ok {
+			id = int(v)
+		} else {
+			continue
+		}
 		tag := m["tagName"].(string)
 		text := m["text"].(string)
-		
+
 		sb.WriteString(fmt.Sprintf("[%d] <%s> %s\n", id, tag, text))
 	}
-	
+
 	return sb.String(), nil
 }
 
 func (b *BrowserService) HighlightElements() error {
-    // Optional: visual debugging
-    return nil 
+	// Optional: visual debugging
+	return nil
 }
 
 func (b *BrowserService) Click(id int) error {
@@ -168,7 +176,7 @@ func (b *BrowserService) Click(id int) error {
 	selector := fmt.Sprintf("[data-agent-id='%d']", id)
 	// We use Locators in Playwright
 	loc := b.page.Locator(selector)
-	
+
 	// Check if exists
 	count, err := loc.Count()
 	if err != nil {
@@ -177,14 +185,14 @@ func (b *BrowserService) Click(id int) error {
 	if count == 0 {
 		return fmt.Errorf("element with id %d not found", id)
 	}
-	
+
 	return loc.Click()
 }
 
 func (b *BrowserService) Type(id int, text string) error {
 	selector := fmt.Sprintf("[data-agent-id='%d']", id)
 	loc := b.page.Locator(selector)
-	
+
 	count, err := loc.Count()
 	if err != nil {
 		return err
@@ -192,25 +200,24 @@ func (b *BrowserService) Type(id int, text string) error {
 	if count == 0 {
 		return fmt.Errorf("element with id %d not found", id)
 	}
-	
+
 	return loc.Fill(text)
 }
 
 func (b *BrowserService) Scroll(direction string) error {
-    // simple scroll
-    if direction == "down" {
-        _, err := b.page.Evaluate("window.scrollBy(0, window.innerHeight)")
-        return err
-    } else {
-        _, err := b.page.Evaluate("window.scrollBy(0, -window.innerHeight)")
-        return err
-    }
+	// simple scroll
+	if direction == "down" {
+		_, err := b.page.Evaluate("window.scrollBy(0, window.innerHeight)")
+		return err
+	} else {
+		_, err := b.page.Evaluate("window.scrollBy(0, -window.innerHeight)")
+		return err
+	}
 }
 
 func (b *BrowserService) Screenshot(path string) error {
-    _, err := b.page.Screenshot(playwright.PageScreenshotOptions{
-        Path: playwright.String(path),
-    })
-    return err
+	_, err := b.page.Screenshot(playwright.PageScreenshotOptions{
+		Path: playwright.String(path),
+	})
+	return err
 }
-

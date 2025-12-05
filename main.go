@@ -10,9 +10,14 @@ import (
 	"web_ai_agent/agent"
 	"web_ai_agent/browser"
 	"web_ai_agent/llm"
+
+	"github.com/joho/godotenv"
 )
 
 func main() {
+	// Load .env file if it exists
+	_ = godotenv.Load()
+
 	apiKey := os.Getenv("OPENAI_API_KEY")
 	if apiKey == "" {
 		fmt.Println("Error: OPENAI_API_KEY environment variable is not set.")
@@ -54,8 +59,7 @@ func main() {
 		if err != nil {
 			fmt.Printf("Task failed: %v\n", err)
 		}
-		
+
 		fmt.Println("\nReady for next task.")
 	}
 }
-

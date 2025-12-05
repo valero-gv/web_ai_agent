@@ -173,6 +173,15 @@ func (a *Agent) Run(ctx context.Context, task string) error {
 						log.Printf("Error parsing done args: %v", err)
 					}
 					fmt.Printf("\nTask Completed: %s\n", args.Result)
+
+					// Critical: We must add the tool result to history before returning,
+					// otherwise the next run will fail because of an open tool call.
+					a.history = append(a.history, openai.ChatCompletionMessage{
+						Role:       openai.ChatMessageRoleTool,
+						Content:    "Task marked as done.",
+						ToolCallID: toolCall.ID,
+					})
+
 					return nil
 
 				default:
